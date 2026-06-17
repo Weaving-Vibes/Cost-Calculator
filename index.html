@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fabric Cost Calculator</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f4f3ef;
+    color: #2c2c2a;
+    margin: 0;
+    padding: 16px;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  .subtitle {
+    color: #6b6a65;
+    font-size: 13px;
+    margin: 0 0 20px;
+  }
+  .card {
+    background: #ffffff;
+    border: 1px solid #e3e1d9;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field label {
+    font-size: 11px;
+    color: #6b6a65;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  input[type="number"], select {
+    border: 1px solid #d3d1c7;
+    border-radius: 6px;
+    padding: 10px 10px;
+    font-size: 16px; /* 16px prevents iOS zoom on focus */
+    width: 100%;
+    background: #fff;
+    color: #2c2c2a;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6a65' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+  input[type="number"]:focus, select:focus {
+    outline: none;
+    border-color: #639922;
+    box-shadow: 0 0 0 3px rgba(99,153,34,0.12);
+  }
+  .entry {
+    border: 1px solid #e3e1d9;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #fafaf7;
+    position: relative;
+  }
+  .entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+  .entry-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #444441;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .remove-btn {
+    background: none;
+    border: 1px solid #e8c8bf;
+    border-radius: 5px;
+    color: #993c1d;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .remove-btn:hover {
+    background: #fff0eb;
+  }
+  .entry-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .sizing-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .sizing-row .field {
+    width: 100%;
+    max-width: 220px;
+  }
+  .checkbox-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    min-height: 44px; /* touch-friendly */
+  }
+  .checkbox-field input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: #639922;
+  }
+  .breakdown {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #d3d1c7;
+    font-size: 12px;
+    color: #5f5e5a;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    gap: 8px;
+  }
+  .breakdown-row span:last-child {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .breakdown-row.total {
+    font-weight: 600;
+    color: #2c2c2a;
+    border-top: 1px solid #e3e1d9;
+    margin-top: 4px;
+    padding-top: 6px;
+  }
+  .add-btn {
+    background: #fff;
+    border: 1px dashed #b4b2a9;
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: #444441;
+    cursor: pointer;
+    width: 100%;
+    min-height: 44px;
+  }
+  .add-btn:hover, .add-btn:active {
+    background: #f1efe8;
+    border-color: #888780;
+  }
+  .summary-card {
+    background: #ffffff;
+    border: 1px solid #639922;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 24px;
+  }
+  .summary-card h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 14px;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 14px;
+    gap: 8px;
+  }
+  .summary-row span:last-child {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .summary-row.sub {
+    color: #6b6a65;
+    font-size: 13px;
+  }
+  .summary-row.divider {
+    border-top: 1px solid #e3e1d9;
+    margin-top: 6px;
+    padding-top: 10px;
+  }
+  .summary-row.final {
+    font-size: 16px;
+    font-weight: 700;
+    color: #27500a;
+    border-top: 2px solid #639922;
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #e1f5ee;
+    color: #085041;
+  }
+  .gst-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #fff3e0;
+    color: #7a4100;
+  }
+
+  /* ── Tablet and up (600px+): entry-grid goes to 4 columns ── */
+  @media (min-width: 600px) {
+    body { padding: 24px; }
+    h1 { font-size: 22px; }
+    .card { padding: 20px; }
+    .summary-card { padding: 20px; }
+    .entry-grid {
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 12px;
+    }
+    input[type="number"], select {
+      font-size: 14px;
+      padding: 8px 10px;
+    }
+    .summary-row.final { font-size: 17px; }
+  }
+
+  /* ── Desktop (900px+) ── */
+  @media (min-width: 900px) {
+    body { padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Fabric cost calculator</h1>
+  <p class="subtitle">Enter Reed, Pick and Reed Space, then add warp and weft entries to calculate final cost and selling price.</p>
+
+  <!-- TOP LEVEL INPUTS -->
+  <div class="card">
+    <h2>Base inputs</h2>
+    <div class="grid3">
+      <div class="field">
+        <label for="reed">Reed</label>
+        <input type="number" id="reed" step="any" placeholder="e.g. 60">
+      </div>
+      <div class="field">
+        <label for="pick">Pick</label>
+        <input type="number" id="pick" step="any" placeholder="e.g. 56">
+      </div>
+      <div class="field">
+        <label for="reedSpace">Reed space</label>
+        <input type="number" id="reedSpace" step="any" placeholder="e.g. 63">
+      </div>
+    </div>
+  </div>
+
+  <!-- WARP SECTION -->
+  <div class="card">
+    <h2>Warp <span class="badge">multiple allowed</span></h2>
+    <div id="warpList"></div>
+    <button class="add-btn" onclick="addEntry('warp')">+ Add warp</button>
+  </div>
+
+  <!-- WEFT SECTION -->
+  <div class="card">
+    <h2>Weft <span class="badge">multiple allowed</span></h2>
+    <div id="weftList"></div>
+    <button class="add-btn" onclick="addEntry('weft')">+ Add weft</button>
+  </div>
+
+  <!-- FINAL CHARGES -->
+  <div class="card">
+    <h2>Final charges</h2>
+    <div class="field" style="max-width:260px;">
+      <label for="manualDyeing">Dyeing charge (flat &#8377;, optional)</label>
+      <input type="number" id="manualDyeing" step="any" placeholder="e.g. 100">
+    </div>
+    <p class="subtitle" style="margin:10px 0 0;">The (Pick &times; 0.5) charge is applied automatically and compulsorily in round 1 below. This dyeing charge is manually entered and applied in round 2.</p>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="summary-card">
+    <h2 style="margin-top:0;">Summary</h2>
+    <div id="summaryBody"></div>
+  </div>
+
+</div>
+
+<script>
+let warpEntries = [];
+let weftEntries = [];
+let warpCounter = 0;
+let weftCounter = 0;
+
+function getBaseInputs() {
+  return {
+    reed: parseFloat(document.getElementById('reed').value) || 0,
+    pick: parseFloat(document.getElementById('pick').value) || 0,
+    reedSpace: parseFloat(document.getElementById('reedSpace').value) || 0
+  };
+}
+
+function addEntry(type) {
+  const id = type === 'warp' ? `w${++warpCounter}` : `f${++weftCounter}`;
+  const entry = { id, type, countType: 'ne', countValue: null, rate: null, sizingEnabled: false, sizingCost: null };
+  if (type === 'warp') warpEntries.push(entry); else weftEntries.push(entry);
+  renderEntries(type);
+  calculateAll();
+}
+
+function removeEntry(type, id) {
+  if (type === 'warp') warpEntries = warpEntries.filter(e => e.id !== id);
+  else weftEntries = weftEntries.filter(e => e.id !== id);
+  renderEntries(type);
+  calculateAll();
+}
+
+function renderEntries(type) {
+  const list = type === 'warp' ? warpEntries : weftEntries;
+  const container = document.getElementById(type === 'warp' ? 'warpList' : 'weftList');
+  container.innerHTML = '';
+
+  list.forEach((entry, idx) => {
+    // GST is determined by count type: Ne = 12%, Nm = 5%
+    const gstPct = entry.countType === 'ne' ? 12 : 5;
+
+    const div = document.createElement('div');
+    div.className = 'entry';
+    div.innerHTML = `
+      <div class="entry-header">
+        <span class="entry-title">${type === 'warp' ? 'Warp' : 'Weft'} ${idx + 1}
+          <span class="gst-tag">GST ${gstPct}% (${entry.countType === 'ne' ? 'Ne' : 'Nm'})</span>
+        </span>
+        <button class="remove-btn" onclick="removeEntry('${type}','${entry.id}')">Remove</button>
+      </div>
+      <div class="entry-grid">
+        <div class="field">
+          <label>Count type</label>
+          <select onchange="updateEntry('${type}','${entry.id}','countType',this.value)">
+            <option value="ne" ${entry.countType === 'ne' ? 'selected' : ''}>Ne (GST 12%)</option>
+            <option value="nm" ${entry.countType === 'nm' ? 'selected' : ''}>Nm (GST 5%)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Count value</label>
+          <input type="number" step="any" value="${entry.countValue ?? ''}" oninput="updateEntry('${type}','${entry.id}','countValue',this.value)">
+        </div>
+        <div class="field">
+          <label>Rate (per kg)</label>
+          <input type="number" step="any" value="${entry.rate ?? ''}" oninput="updateEntry('${type}','${entry.id}','rate',this.value)">
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <div class="checkbox-field" style="height:36px;">
+            <input type="checkbox" id="sizing-${entry.id}" ${entry.sizingEnabled ? 'checked' : ''} onchange="updateEntry('${type}','${entry.id}','sizingEnabled',this.checked)">
+            <label for="sizing-${entry.id}">Sizing cost?</label>
+          </div>
+        </div>
+      </div>
+      ${entry.sizingEnabled ? `
+        <div class="sizing-row">
+          <div class="field">
+            <label>Sizing cost (flat &#8377;)</label>
+            <input type="number" step="any" value="${entry.sizingCost ?? ''}" oninput="updateEntry('${type}','${entry.id}','sizingCost',this.value)">
+          </div>
+        </div>
+      ` : ''}
+      <div class="breakdown" id="breakdown-${entry.id}"></div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function updateEntry(type, id, field, value) {
+  const list = type === 'warp' ? warpEntries : weftEntries;
+  const entry = list.find(e => e.id === id);
+  if (!entry) return;
+
+  if (field === 'sizingEnabled') {
+    entry.sizingEnabled = value;
+    renderEntries(type);
+  } else if (field === 'countType') {
+    entry.countType = value;
+    renderEntries(type); // re-render to update the GST tag display
+  } else {
+    entry[field] = value === '' ? null : parseFloat(value);
+  }
+  calculateAll();
+}
+
+// Core calculation logic
+function calcDenier(countType, countValue) {
+  if (countValue === null || countValue === undefined || isNaN(countValue) || countValue === 0) return null;
+  if (countType === 'ne') {
+    return 5315 / countValue;
+  } else {
+    const neEquivalent = countValue / 1.69;
+    if (neEquivalent === 0) return null;
+    return 5315 / neEquivalent;
+  }
+}
+
+function calcRateBuildUp(rate, gstPct) {
+  if (rate === null || rate === undefined || isNaN(rate)) return null;
+  const step1 = rate + (rate * (gstPct / 100)); // + GST% (Ne=12%, Nm=5%)
+  const step2 = step1 + (step1 * 0.02);         // + 2% Wastage
+  const step3 = step2 + (step2 * 0.02);         // + 2% Dhana
+  return { step1, step2, step3, finalRate: step3 };
+}
+
+function calculateEntry(entry, base, isWarp) {
+  const denier = calcDenier(entry.countType, entry.countValue);
+  if (denier === null) return null;
+
+  let kg;
+  if (isWarp) {
+    const totalEnds = (base.reed * base.reedSpace) + 120;
+    kg = (denier * totalEnds) / 90000;
+  } else {
+    kg = (base.reedSpace * base.pick * denier) / 90000;
+  }
+
+  // GST determined by count type: Ne = 12%, Nm = 5%
+  const gstPct = entry.countType === 'ne' ? 12 : 5;
+  const rateBuild = calcRateBuildUp(entry.rate, gstPct);
+  if (rateBuild === null) return { denier, kg, rateBuild: null, amount: null, gstPct };
+
+  const sizingCost = (entry.sizingEnabled && entry.sizingCost) ? entry.sizingCost : 0;
+  const rawAmount = (kg * rateBuild.finalRate) + sizingCost;
+
+  // DIVIDE BY 100 — raw amount divided by 100, this value flows into all downstream totals
+  const amount = rawAmount / 100;
+
+  return { denier, kg, rateBuild, sizingCost, rawAmount, amount, gstPct };
+}
+
+function fmt(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
+function fmt3(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return n.toLocaleString('en-IN', { maximumFractionDigits: 3 });
+}
+
+function calculateAll() {
+  const base = getBaseInputs();
+  let warpTotal = 0;
+  let weftTotal = 0;
+  let anyMissing = false;
+
+  warpEntries.forEach(entry => {
+    const result = calculateEntry(entry, base, true);
+    const bd = document.getElementById(`breakdown-${entry.id}`);
+    if (!bd) return;
+    if (!result || result.amount === null) {
+      bd.innerHTML = `<div class="breakdown-row">Enter count value and rate to calculate</div>`;
+      anyMissing = true;
+      return;
+    }
+    warpTotal += result.amount;
+    bd.innerHTML = `
+      <div class="breakdown-row"><span>Denier</span><span>${fmt3(result.denier)}</span></div>
+      <div class="breakdown-row"><span>KG</span><span>${fmt3(result.kg)}</span></div>
+      <div class="breakdown-row"><span>Rate + GST (${result.gstPct}%)</span><span>${fmt(result.rateBuild.step1)}</span></div>
+      <div class="breakdown-row"><span>+ Wastage (2%)</span><span>${fmt(result.rateBuild.step2)}</span></div>
+      <div class="breakdown-row"><span>+ Dhana (2%)</span><span>${fmt(result.rateBuild.step3)}</span></div>
+      <div class="breakdown-row"><span>Final rate/kg</span><span>${fmt(result.rateBuild.finalRate)}</span></div>
+      <div class="breakdown-row"><span>KG &times; rate</span><span>&#8377;${fmt(result.kg * result.rateBuild.finalRate)}</span></div>
+      ${result.sizingCost > 0 ? `<div class="breakdown-row"><span>+ Sizing cost (flat)</span><span>&#8377;${fmt(result.sizingCost)}</span></div>` : ''}
+      <div class="breakdown-row"><span>Raw amount (before ÷100)</span><span>&#8377;${fmt(result.rawAmount)}</span></div>
+      <div class="breakdown-row total"><span>Warp amount (÷100)</span><span>&#8377;${fmt(result.amount)}</span></div>
+    `;
+  });
+
+  weftEntries.forEach(entry => {
+    const result = calculateEntry(entry, base, false);
+    const bd = document.getElementById(`breakdown-${entry.id}`);
+    if (!bd) return;
+    if (!result || result.amount === null) {
+      bd.innerHTML = `<div class="breakdown-row">Enter count value and rate to calculate</div>`;
+      anyMissing = true;
+      return;
+    }
+    weftTotal += result.amount;
+    bd.innerHTML = `
+      <div class="breakdown-row"><span>Denier</span><span>${fmt3(result.denier)}</span></div>
+      <div class="breakdown-row"><span>KG</span><span>${fmt3(result.kg)}</span></div>
+      <div class="breakdown-row"><span>Rate + GST (${result.gstPct}%)</span><span>${fmt(result.rateBuild.step1)}</span></div>
+      <div class="breakdown-row"><span>+ Wastage (2%)</span><span>${fmt(result.rateBuild.step2)}</span></div>
+      <div class="breakdown-row"><span>+ Dhana (2%)</span><span>${fmt(result.rateBuild.step3)}</span></div>
+      <div class="breakdown-row"><span>Final rate/kg</span><span>${fmt(result.rateBuild.finalRate)}</span></div>
+      <div class="breakdown-row"><span>KG &times; rate</span><span>&#8377;${fmt(result.kg * result.rateBuild.finalRate)}</span></div>
+      ${result.sizingCost > 0 ? `<div class="breakdown-row"><span>+ Sizing cost (flat)</span><span>&#8377;${fmt(result.sizingCost)}</span></div>` : ''}
+      <div class="breakdown-row"><span>Raw amount (before ÷100)</span><span>&#8377;${fmt(result.rawAmount)}</span></div>
+      <div class="breakdown-row total"><span>Weft amount (÷100)</span><span>&#8377;${fmt(result.amount)}</span></div>
+    `;
+  });
+
+  const subtotal = warpTotal + weftTotal;
+
+  // Round 1: Wastage 5% -> Dhana 5% -> mandatory (Pick x 0.5) charge
+  const r1Wastage = subtotal + (subtotal * 0.05);
+  const r1Dhana = r1Wastage + (r1Wastage * 0.05);
+  const pickHalfCharge = 0.5 * base.pick;
+  const totalAfterRound1 = r1Dhana + pickHalfCharge;
+
+  // Round 2: Wastage 5% -> Dhana 5% -> manual dyeing charge
+  const r2Wastage = totalAfterRound1 + (totalAfterRound1 * 0.05);
+  const r2Dhana = r2Wastage + (r2Wastage * 0.05);
+  const manualDyeingVal = parseFloat(document.getElementById('manualDyeing').value);
+  const manualDyeingCharge = isNaN(manualDyeingVal) ? 0 : manualDyeingVal;
+  const finalCostPrice = r2Dhana + manualDyeingCharge;
+
+  const finalSellingPrice = finalCostPrice + (finalCostPrice * 0.15);
+
+  const summary = document.getElementById('summaryBody');
+  if (warpEntries.length === 0 && weftEntries.length === 0) {
+    summary.innerHTML = `<div class="summary-row sub">Add at least one warp and one weft entry to see totals.</div>`;
+    return;
+  }
+
+  summary.innerHTML = `
+    <div class="summary-row sub"><span>Warp total</span><span>&#8377;${fmt(warpTotal)}</span></div>
+    <div class="summary-row sub"><span>Weft total</span><span>&#8377;${fmt(weftTotal)}</span></div>
+    <div class="summary-row divider"><span>Subtotal (warp + weft)</span><span>&#8377;${fmt(subtotal)}</span></div>
+    <div class="summary-row sub"><span>+ Wastage (5%)</span><span>&#8377;${fmt(r1Wastage)}</span></div>
+    <div class="summary-row sub"><span>+ Dhana (5%)</span><span>&#8377;${fmt(r1Dhana)}</span></div>
+    <div class="summary-row sub"><span>+ (Pick &times; 0.5) charge</span><span>&#8377;${fmt(pickHalfCharge)}</span></div>
+    <div class="summary-row divider"><span>Total after round 1</span><span>&#8377;${fmt(totalAfterRound1)}</span></div>
+    <div class="summary-row sub"><span>+ Wastage (5%)</span><span>&#8377;${fmt(r2Wastage)}</span></div>
+    <div class="summary-row sub"><span>+ Dhana (5%)</span><span>&#8377;${fmt(r2Dhana)}</span></div>
+    ${manualDyeingCharge > 0 ? `<div class="summary-row sub"><span>+ Dyeing charge (manual)</span><span>&#8377;${fmt(manualDyeingCharge)}</span></div>` : ''}
+    <div class="summary-row divider"><span>Cost price</span><span>&#8377;${fmt(finalCostPrice)}</span></div>
+    <div class="summary-row final"><span>Selling price (+15%)</span><span>&#8377;${fmt(finalSellingPrice)}</span></div>
+    ${anyMissing ? `<div class="summary-row sub" style="margin-top:8px;color:#993c1d;">Some entries are incomplete — totals exclude them.</div>` : ''}
+  `;
+}
+
+// Listen to base input changes and manual dyeing charge
+['reed', 'pick', 'reedSpace', 'manualDyeing'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calculateAll);
+});
+
+// Initialize with one warp and one weft
+addEntry('warp');
+addEntry('weft');
+</script>
+
+</body>
+</html>
