@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Fabric Cost Calculator</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f1f1f">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -589,6 +592,15 @@ function calculateAll() {
 addEntry('warp');
 addEntry('weft');
 </script>
-
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("service-worker.js")
+        .then(() => console.log("Service worker registered — app works offline now."))
+        .catch((err) => console.error("Service worker registration failed:", err));
+    });
+  }
+</script>
 </body>
 </html>
