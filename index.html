@@ -68,7 +68,7 @@
     border: 1px solid #d3d1c7;
     border-radius: 6px;
     padding: 10px 10px;
-    font-size: 16px; /* 16px prevents iOS zoom on focus */
+    font-size: 16px;
     width: 100%;
     background: #fff;
     color: #2c2c2a;
@@ -145,7 +145,7 @@
     align-items: center;
     gap: 8px;
     font-size: 13px;
-    min-height: 44px; /* touch-friendly */
+    min-height: 44px;
   }
   .checkbox-field input[type="checkbox"] {
     width: 18px;
@@ -251,7 +251,6 @@
     color: #7a4100;
   }
 
-  /* ── Tablet and up (600px+): entry-grid goes to 4 columns ── */
   @media (min-width: 600px) {
     body { padding: 24px; }
     h1 { font-size: 22px; }
@@ -268,7 +267,6 @@
     .summary-row.final { font-size: 17px; }
   }
 
-  /* ── Desktop (900px+) ── */
   @media (min-width: 900px) {
     body { padding: 32px 24px; }
   }
@@ -366,15 +364,20 @@ function renderEntries(type) {
   container.innerHTML = '';
 
   list.forEach((entry, idx) => {
-    // GST is determined by count type: Ne = 12%, Nm = 5%
-    const gstPct = entry.countType === 'ne' ? 12 : 5;
+    // GST: Ne = 12%, Denier = 12%, Nm = 5%
+    const gstPct = entry.countType === 'nm' ? 5 : 12;
+
+    // Label for count value field
+    const countLabel = entry.countType === 'ne' ? 'Count value (Ne)'
+                     : entry.countType === 'nm' ? 'Count value (Nm)'
+                     : 'Denier value';
 
     const div = document.createElement('div');
     div.className = 'entry';
     div.innerHTML = `
       <div class="entry-header">
         <span class="entry-title">${type === 'warp' ? 'Warp' : 'Weft'} ${idx + 1}
-          <span class="gst-tag">GST ${gstPct}% (${entry.countType === 'ne' ? 'Ne' : 'Nm'})</span>
+          <span class="gst-tag">GST ${gstPct}% (${entry.countType === 'ne' ? 'Ne' : entry.countType === 'nm' ? 'Nm' : 'Denier'})</span>
         </span>
         <button class="remove-btn" onclick="removeEntry('${type}','${entry.id}')">Remove</button>
       </div>
@@ -382,12 +385,13 @@ function renderEntries(type) {
         <div class="field">
           <label>Count type</label>
           <select onchange="updateEntry('${type}','${entry.id}','countType',this.value)">
-            <option value="ne" ${entry.countType === 'ne' ? 'selected' : ''}>Ne (GST 12%)</option>
-            <option value="nm" ${entry.countType === 'nm' ? 'selected' : ''}>Nm (GST 5%)</option>
+            <option value="ne"     ${entry.countType === 'ne'     ? 'selected' : ''}>Ne (GST 12%)</option>
+            <option value="nm"     ${entry.countType === 'nm'     ? 'selected' : ''}>Nm (GST 5%)</option>
+            <option value="denier" ${entry.countType === 'denier' ? 'selected' : ''}>Denier (GST 12%)</option>
           </select>
         </div>
         <div class="field">
-          <label>Count value</label>
+          <label>${countLabel}</label>
           <input type="number" step="any" value="${entry.countValue ?? ''}" oninput="updateEntry('${type}','${entry.id}','countValue',this.value)">
         </div>
         <div class="field">
@@ -426,7 +430,7 @@ function updateEntry(type, id, field, value) {
     renderEntries(type);
   } else if (field === 'countType') {
     entry.countType = value;
-    renderEntries(type); // re-render to update the GST tag display
+    renderEntries(type);
   } else {
     entry[field] = value === '' ? null : parseFloat(value);
   }
@@ -438,18 +442,21 @@ function calcDenier(countType, countValue) {
   if (countValue === null || countValue === undefined || isNaN(countValue) || countValue === 0) return null;
   if (countType === 'ne') {
     return 5315 / countValue;
-  } else {
+  } else if (countType === 'nm') {
     const neEquivalent = countValue / 1.69;
     if (neEquivalent === 0) return null;
     return 5315 / neEquivalent;
+  } else {
+    // Denier: no conversion, use directly
+    return countValue;
   }
 }
 
 function calcRateBuildUp(rate, gstPct) {
   if (rate === null || rate === undefined || isNaN(rate)) return null;
-  const step1 = rate + (rate * (gstPct / 100)); // + GST% (Ne=12%, Nm=5%)
-  const step2 = step1 + (step1 * 0.02);         // + 2% Wastage
-  const step3 = step2 + (step2 * 0.02);         // + 2% Dhana
+  const step1 = rate + (rate * (gstPct / 100));
+  const step2 = step1 + (step1 * 0.02);
+  const step3 = step2 + (step2 * 0.02);
   return { step1, step2, step3, finalRate: step3 };
 }
 
@@ -465,15 +472,13 @@ function calculateEntry(entry, base, isWarp) {
     kg = (base.reedSpace * base.pick * denier) / 90000;
   }
 
-  // GST determined by count type: Ne = 12%, Nm = 5%
-  const gstPct = entry.countType === 'ne' ? 12 : 5;
+  // GST: Ne = 12%, Denier = 12%, Nm = 5%
+  const gstPct = entry.countType === 'nm' ? 5 : 12;
   const rateBuild = calcRateBuildUp(entry.rate, gstPct);
   if (rateBuild === null) return { denier, kg, rateBuild: null, amount: null, gstPct };
 
   const sizingCost = (entry.sizingEnabled && entry.sizingCost) ? entry.sizingCost : 0;
   const rawAmount = (kg * rateBuild.finalRate) + sizingCost;
-
-  // DIVIDE BY 100 — raw amount divided by 100, this value flows into all downstream totals
   const amount = rawAmount / 100;
 
   return { denier, kg, rateBuild, sizingCost, rawAmount, amount, gstPct };
@@ -505,8 +510,11 @@ function calculateAll() {
       return;
     }
     warpTotal += result.amount;
+
+    const denierLabel = entry.countType === 'denier' ? 'Denier (direct)' : 'Denier (converted)';
+
     bd.innerHTML = `
-      <div class="breakdown-row"><span>Denier</span><span>${fmt3(result.denier)}</span></div>
+      <div class="breakdown-row"><span>${denierLabel}</span><span>${fmt3(result.denier)}</span></div>
       <div class="breakdown-row"><span>KG</span><span>${fmt3(result.kg)}</span></div>
       <div class="breakdown-row"><span>Rate + GST (${result.gstPct}%)</span><span>${fmt(result.rateBuild.step1)}</span></div>
       <div class="breakdown-row"><span>+ Wastage (2%)</span><span>${fmt(result.rateBuild.step2)}</span></div>
@@ -529,8 +537,11 @@ function calculateAll() {
       return;
     }
     weftTotal += result.amount;
+
+    const denierLabel = entry.countType === 'denier' ? 'Denier (direct)' : 'Denier (converted)';
+
     bd.innerHTML = `
-      <div class="breakdown-row"><span>Denier</span><span>${fmt3(result.denier)}</span></div>
+      <div class="breakdown-row"><span>${denierLabel}</span><span>${fmt3(result.denier)}</span></div>
       <div class="breakdown-row"><span>KG</span><span>${fmt3(result.kg)}</span></div>
       <div class="breakdown-row"><span>Rate + GST (${result.gstPct}%)</span><span>${fmt(result.rateBuild.step1)}</span></div>
       <div class="breakdown-row"><span>+ Wastage (2%)</span><span>${fmt(result.rateBuild.step2)}</span></div>
@@ -545,13 +556,11 @@ function calculateAll() {
 
   const subtotal = warpTotal + weftTotal;
 
-  // Round 1: Wastage 5% -> Dhana 5% -> mandatory (Pick x 0.5) charge
   const r1Wastage = subtotal + (subtotal * 0.05);
   const r1Dhana = r1Wastage + (r1Wastage * 0.05);
   const pickHalfCharge = 0.5 * base.pick;
   const totalAfterRound1 = r1Dhana + pickHalfCharge;
 
-  // Round 2: Wastage 5% -> Dhana 5% -> manual dyeing charge
   const r2Wastage = totalAfterRound1 + (totalAfterRound1 * 0.05);
   const r2Dhana = r2Wastage + (r2Wastage * 0.05);
   const manualDyeingVal = parseFloat(document.getElementById('manualDyeing').value);
@@ -583,24 +592,12 @@ function calculateAll() {
   `;
 }
 
-// Listen to base input changes and manual dyeing charge
 ['reed', 'pick', 'reedSpace', 'manualDyeing'].forEach(id => {
   document.getElementById(id).addEventListener('input', calculateAll);
 });
 
-// Initialize with one warp and one weft
 addEntry('warp');
 addEntry('weft');
-</script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("service-worker.js")
-        .then(() => console.log("Service worker registered — app works offline now."))
-        .catch((err) => console.error("Service worker registration failed:", err));
-    });
-  }
 </script>
 </body>
 </html>
