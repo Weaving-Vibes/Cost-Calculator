@@ -498,6 +498,8 @@ function calculateAll() {
   const base = getBaseInputs();
   let warpTotal = 0;
   let weftTotal = 0;
+  let warpKgTotal = 0;
+  let weftKgTotal = 0;
   let anyMissing = false;
 
   warpEntries.forEach(entry => {
@@ -510,6 +512,7 @@ function calculateAll() {
       return;
     }
     warpTotal += result.amount;
+    warpKgTotal += result.kg;
 
     const denierLabel = entry.countType === 'denier' ? 'Denier (direct)' : 'Denier (converted)';
 
@@ -537,6 +540,7 @@ function calculateAll() {
       return;
     }
     weftTotal += result.amount;
+    weftKgTotal += result.kg;
 
     const denierLabel = entry.countType === 'denier' ? 'Denier (direct)' : 'Denier (converted)';
 
@@ -579,6 +583,7 @@ function calculateAll() {
     <div class="summary-row sub"><span>Warp total</span><span>&#8377;${fmt(warpTotal)}</span></div>
     <div class="summary-row sub"><span>Weft total</span><span>&#8377;${fmt(weftTotal)}</span></div>
     <div class="summary-row divider"><span>Subtotal (warp + weft)</span><span>&#8377;${fmt(subtotal)}</span></div>
+    <div class="summary-row sub"><span>Total weight (warp kg + weft kg)</span><span>${fmt3(warpKgTotal + weftKgTotal)} kg</span></div>
     <div class="summary-row sub"><span>+ Wastage (5%)</span><span>&#8377;${fmt(r1Wastage)}</span></div>
     <div class="summary-row sub"><span>+ Dhana (5%)</span><span>&#8377;${fmt(r1Dhana)}</span></div>
     <div class="summary-row sub"><span>+ (Pick &times; 0.5) charge</span><span>&#8377;${fmt(pickHalfCharge)}</span></div>
