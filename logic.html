@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How the Cost Calculator Works — Weaving Vibes</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f4f3ef;
+    color: #2c2c2a;
+    margin: 0;
+    padding: 16px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+
+  .back-link {
+    display: inline-block;
+    font-size: 13px;
+    color: #6b6a65;
+    text-decoration: none;
+    margin-bottom: 16px;
+  }
+  .back-link:hover { color: #639922; }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: #6b6a65;
+    font-size: 14px;
+    margin: 0 0 28px;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid #e3e1d9;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #eef3e4;
+    color: #27500a;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  p { font-size: 14px; margin: 0 0 12px; color: #3d3d3a; }
+  p:last-child { margin-bottom: 0; }
+
+  .formula {
+    background: #fafaf7;
+    border: 1px solid #e3e1d9;
+    border-left: 3px solid #639922;
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 13px;
+    color: #27500a;
+    margin: 10px 0;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin: 10px 0;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #eceae2;
+  }
+  th {
+    color: #6b6a65;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  td:last-child, th:last-child { text-align: right; }
+
+  .gst-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #fff3e0;
+    color: #7a4100;
+  }
+  .note-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #fdeceb;
+    color: #993c1d;
+    margin-bottom: 8px;
+  }
+
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px dashed #e3e1d9;
+    font-size: 13px;
+  }
+  .flow-step:last-child { border-bottom: none; }
+  .flow-step .pct {
+    flex-shrink: 0;
+    min-width: 74px;
+    font-weight: 700;
+    color: #27500a;
+    font-size: 13px;
+  }
+  .flow-step .label { color: #3d3d3a; }
+
+  .final-box {
+    background: #eef3e4;
+    border: 1px solid #639922;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-top: 16px;
+  }
+  .final-box .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    padding: 4px 0;
+  }
+  .final-box .row.total {
+    font-size: 16px;
+    font-weight: 700;
+    color: #27500a;
+    border-top: 2px solid #639922;
+    margin-top: 8px;
+    padding-top: 10px;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: #a3a29a;
+    margin: 32px 0 16px;
+  }
+
+  @media (min-width: 600px) {
+    body { padding: 32px; }
+    h1 { font-size: 26px; }
+    .card { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back-link" href="index.html">&larr; Back to calculator</a>
+
+  <h1>How the cost calculator works</h1>
+  <p class="subtitle">A plain-language walkthrough of every formula behind the numbers — for anyone maintaining or auditing the calculator.</p>
+
+  <!-- Step 1 -->
+  <div class="card">
+    <h2><span class="step-num">1</span>Base inputs</h2>
+    <p>Every calculation starts from three fabric construction specs, entered once and shared across all warp and weft entries:</p>
+    <table>
+      <tr><th>Input</th><th>What it means</th></tr>
+      <tr><td>Reed</td><td>Reed count of the fabric</td></tr>
+      <tr><td>Pick</td><td>Pick count of the fabric</td></tr>
+      <tr><td>Reed Space</td><td>Width of the reed in use</td></tr>
+    </table>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card">
+    <h2><span class="step-num">2</span>Convert yarn count to Denier</h2>
+    <p>Each warp/weft entry starts with a yarn count in one of three systems. Since the rest of the math needs Denier, every count type is converted first:</p>
+    <table>
+      <tr><th>Count type</th><th>Conversion</th></tr>
+      <tr><td>Ne</td><td>Denier = 5315 &divide; Ne value</td></tr>
+      <tr><td>Nm</td><td>Ne equivalent = Nm &divide; 1.69, then Denier = 5315 &divide; Ne equivalent</td></tr>
+      <tr><td>Denier</td><td>Used directly, no conversion</td></tr>
+    </table>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card">
+    <h2><span class="step-num">3</span>Convert Denier to weight (KG)</h2>
+    <p>Warp and weft use different formulas here, since warp runs the length of the fabric and weft runs the width:</p>
+    <p style="font-weight:600; margin-bottom:4px;">Warp</p>
+    <div class="formula">KG = (Denier &times; ((Reed &times; Reed Space) + 120)) &divide; 90000</div>
+    <p style="font-weight:600; margin-bottom:4px;">Weft</p>
+    <div class="formula">KG = (Reed Space &times; Pick &times; Denier) &divide; 90000</div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="card">
+    <h2><span class="step-num">4</span>Build up the rate per KG</h2>
+    <p>The rate entered per entry isn't used directly — GST, wastage, and an internal charge called "Dhana" are added on top, one after another:</p>
+    <span class="note-tag">GST varies by count type</span>
+    <table>
+      <tr><th>Count type</th><th>GST applied</th></tr>
+      <tr><td>Ne</td><td>12%</td></tr>
+      <tr><td>Nm</td><td>5%</td></tr>
+      <tr><td>Denier</td><td>12%</td></tr>
+    </table>
+    <div class="flow">
+      <div class="flow-step"><span class="pct">Start</span><span class="label">Entered rate per kg</span></div>
+      <div class="flow-step"><span class="pct">+ GST</span><span class="label">Rate + (Rate &times; GST%)</span></div>
+      <div class="flow-step"><span class="pct">+ 2%</span><span class="label">Wastage allowance</span></div>
+      <div class="flow-step"><span class="pct">+ 2%</span><span class="label">"Dhana" charge (internal cost-buffer term)</span></div>
+    </div>
+    <p style="margin-top:10px;">The result is the <strong>final rate per kg</strong> used for this entry.</p>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="card">
+    <h2><span class="step-num">5</span>Amount per entry</h2>
+    <p>Each warp/weft entry's cost is calculated, with an optional flat sizing charge added before the final ÷100 adjustment:</p>
+    <div class="formula">Amount = ((KG &times; Final Rate) + Sizing Cost) &divide; 100</div>
+    <p>All warp entry amounts are added together, and all weft entry amounts are added together, to get a Warp Total and a Weft Total.</p>
+  </div>
+
+  <!-- Step 6 -->
+  <div class="card">
+    <h2><span class="step-num">6</span>Two rounds of charges on the subtotal</h2>
+    <p>Warp Total + Weft Total = <strong>Subtotal</strong>. From here, two rounds of the same wastage + Dhana pattern are applied, with a flat Pick-based charge in between:</p>
+    <div class="flow">
+      <div class="flow-step"><span class="pct">Round 1</span><span class="label">Subtotal + 5% wastage, then + 5% Dhana</span></div>
+      <div class="flow-step"><span class="pct">Flat charge</span><span class="label">+ (Pick &times; 0.5)</span></div>
+      <div class="flow-step"><span class="pct">Round 2</span><span class="label">+ 5% wastage, then + 5% Dhana</span></div>
+      <div class="flow-step"><span class="pct">Optional</span><span class="label">+ manual dyeing charge (flat &#8377;, entered by hand)</span></div>
+    </div>
+  </div>
+
+  <!-- Final -->
+  <div class="card">
+    <h2><span class="step-num">7</span>Cost price &amp; selling price</h2>
+    <p>After both rounds, the running total becomes the Cost Price. A flat 15% margin is added on top to get the Selling Price.</p>
+    <div class="final-box">
+      <div class="row"><span>Cost Price</span><span>Total after round 2 + dyeing charge</span></div>
+      <div class="row total"><span>Selling Price</span><span>Cost Price + 15%</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>A note on "Dhana"</h2>
+    <p>"Dhana" is used internally as the name for the recurring 2%/5% charge layered on top of wastage at several stages. Its exact trade meaning hasn't been documented yet — if you're picking this up and know the term, it's worth adding a proper definition here for future reference.</p>
+  </div>
+
+  <footer>Weaving Vibes — Cost Calculator Logic Reference</footer>
+
+</div>
+</body>
+</html>
